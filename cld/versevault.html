@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VerseVault — A Poetic AI Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+:root {
+  --bg: #0d0d0f;
+  --bg2: #131316;
+  --bg3: #1a1a1f;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --text: #f0ede8;
+  --text2: #9996a0;
+  --text3: #5a5760;
+  --gold: #c9a84c;
+  --gold2: #e8c97a;
+  --purple: #7c6aff;
+  --teal: #2dd4bf;
+  --rose: #f87171;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+/* Subtle grain texture */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+
+/* Layout */
+.shell { display:flex; height:100vh; position:relative; z-index:1; }
+
+/* Sidebar */
+.sidebar {
+  width: 240px; flex-shrink:0;
+  background: var(--bg2);
+  border-right: 0.5px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+}
+.logo-area {
+  padding: 24px 20px 20px;
+  border-bottom: 0.5px solid var(--border);
+}
+.logo {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--gold2);
+  letter-spacing: -0.5px;
+  display: flex; align-items:center; gap:10px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, #c9a84c, #7c6aff);
+  border-radius: 8px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 16px; color: #fff;
+}
+.logo-sub { font-family: var(--font-body); font-size: 11px; color: var(--text3); margin-top: 2px; font-weight:300; letter-spacing:0.05em; }
+
+.nav-section { padding: 16px 12px 8px; }
+.nav-label { font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 8px; margin-bottom: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px;
+  font-size: 13.5px; color: var(--text2);
+  cursor: pointer; transition: all 0.15s;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item i { font-size: 16px; flex-shrink:0; }
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(124,106,255,0.12); color: var(--purple); }
+.nav-item .count { margin-left:auto; font-size:11px; background: var(--bg3); color:var(--text3); padding: 1px 7px; border-radius:10px; }
+
+.lang-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.dot-en { background: var(--gold); }
+.dot-ur { background: var(--purple); }
+.dot-fa { background: var(--teal); }
+.dot-pa { background: var(--rose); }
+
+.sidebar-footer {
+  margin-top: auto; padding: 16px;
+  border-top: 0.5px solid var(--border);
+  font-size: 11px; color: var(--text3);
+  text-align: center;
+}
+
+/* Main content */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+/* Topbar */
+.topbar {
+  padding: 16px 28px;
+  border-bottom: 0.5px solid var(--border);
+  display: flex; align-items:center; gap:16px;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.search-wrap { flex:1; position:relative; max-width: 480px; }
+.search-wrap i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text3); font-size:16px; pointer-events:none; }
+.search-input {
+  width: 100%; padding: 10px 14px 10px 38px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: 14px;
+  font-family: var(--font-body); transition: all 0.2s;
+}
+.search-input:focus { outline:none; border-color: rgba(124,106,255,0.5); background: var(--bg3); }
+.search-input::placeholder { color: var(--text3); }
+.topbar-actions { display:flex; gap:8px; margin-left:auto; }
+.btn {
+  display: inline-flex; align-items:center; gap:6px;
+  padding: 9px 16px; border-radius: var(--radius);
+  font-size: 13px; font-family: var(--font-body);
+  cursor: pointer; transition: all 0.15s; border: none;
+  font-weight: 400;
+}
+.btn-ghost { background: none; color: var(--text2); border: 0.5px solid var(--border); }
+.btn-ghost:hover { background: var(--bg2); color: var(--text); border-color: var(--border-hover); }
+.btn-primary { background: var(--purple); color: #fff; }
+.btn-primary:hover { background: #6b5ae0; }
+.btn-gold { background: rgba(201,168,76,0.1); color: var(--gold2); border: 0.5px solid rgba(201,168,76,0.2); }
+.btn-gold:hover { background: rgba(201,168,76,0.18); }
+
+/* Content scroll */
+.content { flex:1; overflow-y:auto; padding: 28px; }
+
+/* Page title */
+.page-header { margin-bottom: 24px; }
+.page-title { font-family: var(--font-display); font-size: 28px; font-weight: 400; color: var(--text); margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--text3); }
+
+/* Filter chips */
+.chips-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 20px; }
+.chip {
+  padding: 5px 14px; border-radius: 20px;
+  border: 0.5px solid var(--border);
+  background: none; font-size: 12.5px;
+  color: var(--text2); cursor:pointer; transition: all 0.15s;
+  font-family: var(--font-body);
+}
+.chip:hover { border-color: var(--border-hover); color: var(--text); }
+.chip.active { background: rgba(124,106,255,0.15); border-color: rgba(124,106,255,0.4); color: #a99fff; }
+
+/* Stats */
+.stats-row { display:grid; grid-template-columns: repeat(4,1fr); gap:12px; margin-bottom:28px; }
+.stat-card {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 16px;
+}
+.stat-val { font-family: var(--font-display); font-size: 32px; font-weight: 400; color: var(--text); }
+.stat-label { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.stat-accent { width:3px; height:20px; border-radius:2px; display:inline-block; margin-right:10px; vertical-align:-4px; }
+
+/* Poems grid */
+.poems-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap:14px; }
+.poem-card {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  cursor: pointer; transition: all 0.2s; position:relative;
+  display: flex; flex-direction: column;
+}
+.poem-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg3);
+  transform: translateY(-1px);
+}
+.poem-card-lang {
+  font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 10px; display:flex; align-items:center; gap:6px;
+}
+.poem-card-title { font-family: var(--font-display); font-size: 16px; font-weight: 400; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+.poem-card-author { font-size: 12.5px; color: var(--text3); margin-bottom: 12px; }
+.poem-card-excerpt {
+  font-size: 13px; color: var(--text2); line-height: 1.7;
+  font-style: italic; flex:1;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  margin-bottom: 14px;
+}
+.poem-card-footer { display:flex; align-items:center; justify-content:space-between; }
+.theme-pills { display:flex; gap:4px; flex-wrap:wrap; }
+.theme-pill {
+  font-size: 10.5px; padding: 2px 8px; border-radius: 10px;
+  background: rgba(255,255,255,0.05); color: var(--text3);
+  border: 0.5px solid var(--border);
+}
+.fav-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text3); font-size: 17px;
+  transition: all 0.15s; padding: 4px; border-radius: 6px;
+  position: absolute; top: 14px; right: 14px;
+}
+.fav-btn:hover { color: var(--rose); background: rgba(248,113,113,0.1); }
+.fav-btn.active { color: var(--rose); }
+
+/* Lang accent colors */
+.lang-en { color: var(--gold); }
+.lang-ur { color: var(--purple); }
+.lang-fa { color: var(--teal); }
+.lang-pa { color: var(--rose); }
+
+/* Modal */
+.overlay {
+  position: fixed; inset:0; background: rgba(0,0,0,0.75);
+  z-index: 200; display:none; align-items:center; justify-content:center;
+  padding: 20px; backdrop-filter: blur(4px);
+}
+.overlay.open { display:flex; }
+.modal {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 32px;
+  max-width: 560px; width:100%; max-height: 85vh;
+  overflow-y: auto; position:relative;
+}
+.modal-close {
+  position:absolute; top:16px; right:16px;
+  background: var(--bg3); border: 0.5px solid var(--border);
+  color: var(--text2); width:32px; height:32px; border-radius:8px;
+  cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center;
+  transition: all 0.15s;
+}
+.modal-close:hover { color:var(--text); border-color: var(--border-hover); }
+.modal-lang { font-size: 11px; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px; }
+.modal-title { font-family: var(--font-display); font-size: 24px; font-weight:400; color:var(--text); margin-bottom:6px; line-height:1.3; }
+.modal-author { font-size: 13px; color: var(--text3); margin-bottom: 24px; padding-bottom: 20px; border-bottom: 0.5px solid var(--border); }
+.modal-poem { font-family: var(--font-display); font-style:italic; font-size:15px; line-height:2; color:var(--text2); white-space:pre-line; }
+.modal-themes { margin-top:24px; padding-top:20px; border-top:0.5px solid var(--border); display:flex; gap:6px; flex-wrap:wrap; }
+.modal-actions { display:flex; gap:8px; margin-top:20px; }
+.modal-actions .btn { flex:1; justify-content:center; }
+
+/* AI Page */
+.ai-card {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px; margin-bottom: 16px;
+}
+.ai-card-header { display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.ai-card-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.ai-card-title { font-size: 16px; font-weight:500; }
+.ai-card-sub { font-size: 13px; color:var(--text3); margin-bottom:16px; margin-left:48px; }
+.ai-textarea {
+  width:100%; padding:12px 14px;
+  background: var(--bg3); border: 0.5px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size:14px;
+  font-family: var(--font-body); resize:vertical; min-height:80px;
+  transition: all 0.15s;
+}
+.ai-textarea:focus { outline:none; border-color: rgba(124,106,255,0.4); }
+.ai-textarea::placeholder { color:var(--text3); }
+.ai-row { display:flex; gap:10px; align-items:flex-end; }
+.ai-result {
+  margin-top:14px; padding:16px; background:var(--bg3);
+  border-radius:var(--radius); border:0.5px solid var(--border);
+  font-size:14px; line-height:1.85; color:var(--text2); white-space:pre-wrap;
+  display:none; font-family: var(--font-display); font-style:italic;
+}
+.ai-result.show { display:block; }
+
+/* Spinner */
+.spinner {
+  width:14px; height:14px; border:2px solid rgba(255,255,255,0.2);
+  border-top-color:#fff; border-radius:50%;
+  animation: spin 0.7s linear infinite; display:inline-block; vertical-align:-2px;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* Empty state */
+.empty { text-align:center; padding:60px 20px; color:var(--text3); }
+.empty i { font-size:48px; margin-bottom:12px; display:block; opacity:0.5; }
+.empty p { font-size:14px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--bg3); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--border-hover); }
+
+/* Responsive */
+@media(max-width:768px) {
+  .sidebar { width:200px; }
+  .stats-row { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <div class="logo">
+        <div class="logo-icon"><i class="ti ti-book-2"></i></div>
+        VerseVault
+      </div>
+      <div class="logo-sub">A Poetic AI Archive</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Pages</div>
+      <button class="nav-item active" onclick="setPage('browse')" id="nb-browse">
+        <i class="ti ti-layout-grid"></i> Browse <span class="count" id="nc-browse">0</span>
+      </button>
+      <button class="nav-item" onclick="setPage('ai')" id="nb-ai">
+        <i class="ti ti-sparkles"></i> AI Features
+      </button>
+      <button class="nav-item" onclick="setPage('favorites')" id="nb-favorites">
+        <i class="ti ti-heart"></i> Favorites <span class="count" id="nc-favs">0</span>
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Language</div>
+      <button class="nav-item active-lang" id="lang-all" onclick="filterLang('all')">
+        <i class="ti ti-globe"></i> All Languages
+      </button>
+      <button class="nav-item" id="lang-English" onclick="filterLang('English')">
+        <span class="lang-dot dot-en"></span> English <span class="count" id="lc-English">0</span>
+      </button>
+      <button class="nav-item" id="lang-Urdu" onclick="filterLang('Urdu')">
+        <span class="lang-dot dot-ur"></span> Urdu <span class="count" id="lc-Urdu">0</span>
+      </button>
+      <button class="nav-item" id="lang-Persian" onclick="filterLang('Persian')">
+        <span class="lang-dot dot-fa"></span> Persian <span class="count" id="lc-Persian">0</span>
+      </button>
+      <button class="nav-item" id="lang-Punjabi" onclick="filterLang('Punjabi')">
+        <span class="lang-dot dot-pa"></span> Punjabi <span class="count" id="lc-Punjabi">0</span>
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Themes</div>
+      <button class="nav-item" onclick="filterTheme('Love')"><i class="ti ti-heart-handshake"></i> Love</button>
+      <button class="nav-item" onclick="filterTheme('Death')"><i class="ti ti-moon-stars"></i> Death</button>
+      <button class="nav-item" onclick="filterTheme('Nature')"><i class="ti ti-leaf"></i> Nature</button>
+      <button class="nav-item" onclick="filterTheme('Faith')"><i class="ti ti-star"></i> Faith</button>
+      <button class="nav-item" onclick="filterTheme('Selfhood')"><i class="ti ti-user-circle"></i> Selfhood</button>
+      <button class="nav-item" onclick="filterTheme('Divine')"><i class="ti ti-flame"></i> Divine Love</button>
+      <button class="nav-item" onclick="filterTheme('Resilience')"><i class="ti ti-shield"></i> Resilience</button>
+      <button class="nav-item" onclick="filterTheme('Loss')"><i class="ti ti-cloud-rain"></i> Loss</button>
+    </div>
+
+    <div class="sidebar-footer">VerseVault v1.0 · UAF FYP</div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="search-wrap">
+        <i class="ti ti-search"></i>
+        <input class="search-input" id="searchInput" type="text"
+          placeholder="Search poems, poets, themes..."
+          oninput="onSearch()">
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="randomPoem()">
+          <i class="ti ti-dice-5"></i> Random
+        </button>
+        <button class="btn btn-gold" onclick="setPage('ai')">
+          <i class="ti ti-sparkles"></i> AI
+        </button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- BROWSE PAGE -->
+      <div id="page-browse">
+        <div class="page-header">
+          <div class="page-title" id="browseTitle">All Poems</div>
+          <div class="page-sub" id="browseSub">Loading collection...</div>
+        </div>
+
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card">
+            <div class="stat-val" id="statTotal">0</div>
+            <div class="stat-label">Total poems</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">4</div>
+            <div class="stat-label">Languages</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="statPoets">0</div>
+            <div class="stat-label">Poets</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="statFavs">0</div>
+            <div class="stat-label">Saved</div>
+          </div>
+        </div>
+
+        <div class="chips-row" id="themeChips"></div>
+        <div class="poems-grid" id="poemsGrid"></div>
+      </div>
+
+      <!-- AI PAGE -->
+      <div id="page-ai" style="display:none">
+        <div class="page-header">
+          <div class="page-title">AI Features</div>
+          <div class="page-sub">Generate, analyze, and discover poetry with Claude AI</div>
+        </div>
+
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <div class="ai-card-icon" style="background:rgba(124,106,255,0.15)">
+              <i class="ti ti-wand" style="color:var(--purple)"></i>
+            </div>
+            <div class="ai-card-title">Generate a poem</div>
+          </div>
+          <div class="ai-card-sub">Describe a theme, mood, language, or style and Claude will write an original poem.</div>
+          <div class="ai-row">
+            <textarea class="ai-textarea" id="genPrompt" placeholder="e.g. Write a poem about longing in the style of Rumi, in English with Persian imagery..."></textarea>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-primary" id="genBtn" onclick="generatePoem()">
+              <i class="ti ti-arrow-right"></i> Generate
+            </button>
+          </div>
+          <div class="ai-result" id="genResult"></div>
+        </div>
+
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <div class="ai-card-icon" style="background:rgba(45,212,191,0.12)">
+              <i class="ti ti-brain" style="color:var(--teal)"></i>
+            </div>
+            <div class="ai-card-title">Analyze emotional tone</div>
+          </div>
+          <div class="ai-card-sub">Paste any poem to get an emotional and literary analysis.</div>
+          <div class="ai-row">
+            <textarea class="ai-textarea" id="analyzeInput" placeholder="Paste a poem here..."></textarea>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-ghost" id="analyzeBtn" onclick="analyzeTone()" style="border-color:rgba(45,212,191,0.3);color:var(--teal)">
+              <i class="ti ti-microscope"></i> Analyze
+            </button>
+          </div>
+          <div class="ai-result" id="analyzeResult"></div>
+        </div>
+
+        <div class="ai-card">
+          <div class="ai-card-header">
+            <div class="ai-card-icon" style="background:rgba(201,168,76,0.12)">
+              <i class="ti ti-message-circle-heart" style="color:var(--gold)"></i>
+            </div>
+            <div class="ai-card-title">Mood-based recommendation</div>
+          </div>
+          <div class="ai-card-sub">Tell Claude how you feel and get a personal poem recommendation from the vault.</div>
+          <div class="ai-row">
+            <textarea class="ai-textarea" id="moodInput" placeholder="e.g. I'm feeling hopeful but a little lonely today..."></textarea>
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn btn-ghost" id="moodBtn" onclick="moodRecommend()" style="border-color:rgba(201,168,76,0.3);color:var(--gold)">
+              <i class="ti ti-heart-search"></i> Recommend
+            </button>
+          </div>
+          <div class="ai-result" id="moodResult"></div>
+        </div>
+      </div>
+
+      <!-- FAVORITES PAGE -->
+      <div id="page-favorites" style="display:none">
+        <div class="page-header">
+          <div class="page-title">Your Favorites</div>
+          <div class="page-sub" id="favSub">No saved poems yet</div>
+        </div>
+        <div class="poems-grid" id="favsGrid"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Poem Modal -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()"><i class="ti ti-x"></i></button>
+    <div class="modal-lang" id="mLang"></div>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-author" id="mAuthor"></div>
+    <div class="modal-poem" id="mPoem"></div>
+    <div class="modal-themes" id="mThemes"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="toggleFavModal()" id="mFavBtn">
+        <i class="ti ti-heart" id="mFavIcon"></i> <span id="mFavLabel">Save</span>
+      </button>
+      <button class="btn btn-ghost" onclick="speakPoem()" id="ttsBtn">
+        <i class="ti ti-volume"></i> Listen
+      </button>
+      <button class="btn btn-ghost" onclick="stopSpeech()" id="stopBtn" style="display:none">
+        <i class="ti ti-player-stop"></i> Stop
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA — All poems from VerseVault dataset
+   Format: {id, title, author, language, theme, text}
+   TO ADD MORE: just push to this array below
+============================================================ */
+const POEMS = [
+/* === ENGLISH === */
+{id:1,title:"A Dream Within a Dream",author:"Edgar Allan Poe",language:"English",theme:"Loss",text:"Take this kiss upon the brow!\nAnd, in parting from you now,\nThus much let me avow —\nYou are not wrong, who deem\nThat my days have been a dream;\nYet if hope has flown away\nIn a night, or in a day,\nIn a vision, or in none,\nIs it therefore the less gone?\nAll that we see or seem\nIs but a dream within a dream."},
+{id:2,title:"The Road Not Taken",author:"Robert Frost",language:"English",theme:"Reflection",text:"Two roads diverged in a yellow wood,\nAnd sorry I could not travel both\nAnd be one traveler, long I stood\nAnd looked down one as far as I could\nTo where it bent in the undergrowth;\nThen took the other, as just as fair,\nAnd having perhaps the better claim,\nBecause it was grassy and wanted wear;\nI shall be telling this with a sigh\nSomewhere ages and ages hence:\nTwo roads diverged in a wood, and I—\nI took the one less traveled by,\nAnd that has made all the difference."},
+{id:3,title:"I Heard a Fly Buzz — When I Died",author:"Emily Dickinson",language:"English",theme:"Death",text:"I heard a Fly buzz — when I died —\nThe Stillness in the Room\nWas like the Stillness in the Air —\nBetween the Heaves of Storm —\nThe Eyes around had wrung them dry —\nAnd Breaths were gathering firm\nFor that last onset — when the King\nBe witnessed — in the Room —\nWith Blue — uncertain stumbling Buzz —\nBetween the light — and me —\nAnd then the Windows failed — and then\nI could not see to see —"},
+{id:4,title:"Sonnet 18",author:"William Shakespeare",language:"English",theme:"Love, Beauty, Immortality",text:"Shall I compare thee to a summer's day?\nThou art more lovely and more temperate:\nRough winds do shake the darling buds of May,\nAnd summer's lease hath all too short a date;\nBut thy eternal summer shall not fade\nNor lose possession of that fair thou ow'st;\nNor shall Death brag thou wander'st in his shade,\nWhen in eternal lines to time thou grow'st,\nSo long as men can breathe or eyes can see,\nSo long lives this, and this gives life to thee."},
+{id:5,title:"O Captain! My Captain!",author:"Walt Whitman",language:"English",theme:"Leadership, Loss, Patriotism",text:"O Captain! my Captain! our fearful trip is done;\nThe ship has weather'd every rack, the prize we sought is won;\nThe port is near, the bells I hear, the people all exulting,\nBut O heart! heart! heart!\nO the bleeding drops of red,\nWhere on the deck my Captain lies,\nFallen cold and dead."},
+{id:6,title:"To Autumn",author:"John Keats",language:"English",theme:"Nature, Time, Death",text:"Season of mists and mellow fruitfulness,\nClose bosom-friend of the maturing sun;\nConspiring with him how to load and bless\nWith fruit the vines that round the thatch-eves run;\nTo bend with apples the mossed cottage-trees,\nAnd fill all fruit with ripeness to the core;\nWhere are the songs of Spring? Ay, where are they?\nThink not of them, thou hast thy music too,—\nWhile barred clouds bloom the soft-dying day."},
+{id:7,title:"The Tyger",author:"William Blake",language:"English",theme:"Creation, Power",text:"Tyger Tyger, burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nCould frame thy fearful symmetry?\nIn what distant deeps or skies\nBurned the fire of thine eyes?\nDid He smile His work to see?\nDid He who made the Lamb make thee?\nTyger Tyger burning bright,\nIn the forests of the night;\nWhat immortal hand or eye,\nDare frame thy fearful symmetry?"},
+{id:8,title:"Ozymandias",author:"Percy Bysshe Shelley",language:"English",theme:"Power, Transience, Time",text:"I met a traveller from an antique land\nWho said: Two vast and trunkless legs of stone\nStand in the desert… Near them, on the sand,\nHalf sunk a shattered visage lies, whose frown,\nAnd wrinkled lip, and sneer of cold command,\n\"My name is Ozymandias, King of Kings;\nLook on my Works, ye Mighty, and despair!\"\nNothing beside remains. Round the decay\nOf that colossal Wreck, boundless and bare\nThe lone and level sands stretch far away."},
+{id:9,title:"She Walks in Beauty",author:"Lord Byron",language:"English",theme:"Beauty, Love",text:"She walks in beauty, like the night\nOf cloudless climes and starry skies;\nAnd all that's best of dark and bright\nMeet in her aspect and her eyes:\nThus mellow'd to that tender light\nWhich heaven to gaudy day denies.\nWhere thoughts serenely sweet express\nHow pure, how dear their dwelling-place."},
+{id:10,title:"The Second Coming",author:"W. B. Yeats",language:"English",theme:"Suffering, Spiritual, Change",text:"Turning and turning in the widening gyre\nThe falcon cannot hear the falconer;\nThings fall apart; the centre cannot hold;\nMere anarchy is loosed upon the world,\nThe blood-dimmed tide is loosed, and everywhere\nThe ceremony of innocence is drowned;\nThe best lack all conviction, while the worst\nAre full of passionate intensity."},
+{id:11,title:"Dover Beach",author:"Matthew Arnold",language:"English",theme:"Faith, Loss, Reflection",text:"The sea is calm tonight,\nThe tide is full, the moon lies fair\nUpon the straits;\nCome to the window, sweet is the night-air!\nListen! you hear the grating roar\nOf pebbles which the waves draw back, and fling,\nBegin, and cease, and then again begin,\nAnd bring the eternal note of sadness in."},
+{id:12,title:"When You Are Old",author:"W. B. Yeats",language:"English",theme:"Love, Memory, Time, Regret",text:"When you are old and grey and full of sleep,\nAnd nodding by the fire, take down this book,\nAnd slowly read, and dream of the soft look\nYour eyes had once, and of their shadows deep;\nHow many loved your moments of glad grace,\nBut one man loved the pilgrim soul in you,\nAnd loved the sorrows of your changing face."},
+{id:13,title:"Because I Could Not Stop for Death",author:"Emily Dickinson",language:"English",theme:"Death, Immortality, Eternity",text:"Because I could not stop for Death –\nHe kindly stopped for me –\nThe Carriage held but just Ourselves –\nAnd Immortality.\nWe slowly drove – He knew no haste\nAnd I had put away\nMy labor and my leisure too,\nFor His Civility –"},
+{id:14,title:"Invictus",author:"William Ernest Henley",language:"English",theme:"Resilience, Strength",text:"Out of the night that covers me,\nBlack as the pit from pole to pole,\nI thank whatever gods may be\nFor my unconquerable soul.\nIn the fell clutch of circumstance\nI have not winced nor cried aloud.\nUnder the bludgeonings of chance\nMy head is bloody, but unbowed.\nI am the master of my fate,\nI am the captain of my soul."},
+{id:15,title:"Stopping by Woods on a Snowy Evening",author:"Robert Frost",language:"English",theme:"Nature, Peace, Reflection",text:"Whose woods these are I think I know.\nHis house is in the village though;\nHe will not see me stopping here\nTo watch his woods fill up with snow.\nThe woods are lovely, dark and deep,\nBut I have promises to keep,\nAnd miles to go before I sleep,\nAnd miles to go before I sleep."},
+{id:16,title:"Fire and Ice",author:"Robert Frost",language:"English",theme:"Desire, Destruction",text:"Some say the world will end in fire,\nSome say in ice.\nFrom what I've tasted of desire\nI hold with those who favor fire.\nBut if it had to perish twice,\nI think I know enough of hate\nTo say that for destruction ice\nIs also great\nAnd would suffice."},
+{id:17,title:"Nothing Gold Can Stay",author:"Robert Frost",language:"English",theme:"Change, Beauty, Transience",text:"Nature's first green is gold,\nHer hardest hue to hold.\nHer early leaf's a flower;\nBut only so an hour.\nThen leaf subsides to leaf.\nSo Eden sank to grief,\nSo dawn goes down to day.\nNothing gold can stay."},
+{id:18,title:"If—",author:"Rudyard Kipling",language:"English",theme:"Wisdom, Resilience",text:"If you can keep your head when all about you\nAre losing theirs and blaming it on you,\nIf you can trust yourself when all men doubt you,\nBut make allowance for their doubting too;\nIf you can dream—and not make dreams your master;\nIf you can think—and not make thoughts your aim;\nIf you can meet with Triumph and Disaster\nAnd treat those two impostors just the same."},
+{id:19,title:"Annabel Lee",author:"Edgar Allan Poe",language:"English",theme:"Love, Death, Devotion",text:"It was many and many a year ago,\nIn a kingdom by the sea,\nThat a maiden there lived whom you may know\nBy the name of Annabel Lee;\nAnd this maiden she lived with no other thought\nThan to love and be loved by me.\nNeither the angels in Heaven above,\nNor the demons down under the sea,\nCan ever dissever my soul from the soul\nOf the beautiful Annabel Lee."},
+{id:20,title:"Sonnet 116",author:"William Shakespeare",language:"English",theme:"Love, Time, Devotion",text:"Let me not to the marriage of true minds\nAdmit impediments. Love is not love\nWhich alters when it alteration finds,\nOr bends with the remover to remove:\nO no! it is an ever-fixed mark\nThat looks on tempests and is never shaken;\nLove alters not with his brief hours and weeks,\nBut bears it out even to the edge of doom."},
+{id:21,title:"Ode to a Nightingale",author:"John Keats",language:"English",theme:"Transience, Beauty, Mortality",text:"My heart aches, and a drowsy numbness pains\nMy sense, as though of hemlock I had drunk,\n'Tis not through envy of thy happy lot,\nBut being too happy in thine happiness,—\nFade far away, dissolve, and quite forget\nWhat thou among the leaves hast never known,\nThe weariness, the fever, and the fret\nHere, where men sit and hear each other groan."},
+{id:22,title:"Ode on a Grecian Urn",author:"John Keats",language:"English",theme:"Art, Eternity, Beauty",text:"Thou still unravish'd bride of quietness,\nThou foster-child of silence and slow time,\nHeard melodies are sweet, but those unheard\nAre sweeter; therefore, ye soft pipes, play on;\nNot to the sensual ear, but, more endear'd,\nPipe to the spirit ditties of no tone.\n\"Beauty is truth, truth beauty,\"—that is all\nYe know on earth, and all ye need to know."},
+{id:23,title:"Bright Star",author:"John Keats",language:"English",theme:"Love, Time, Devotion",text:"Bright star, would I were steadfast as thou art—\nNot in lone splendour hung aloft the night,\nAnd watching, with eternal lids apart,\nLike nature's patient, sleepless Eremite,\nStill, still to hear her tender-taken breath,\nAnd so live ever—or else swoon to death."},
+{id:24,title:"Sonnet 29",author:"William Shakespeare",language:"English",theme:"Despair, Love, Redemption",text:"When in disgrace with fortune and men's eyes,\nI all alone beweep my outcast state,\nAnd trouble deaf heaven with my bootless cries,\nAnd look upon myself, and curse my fate,\nYet in these thoughts myself almost despising,\nHaply I think on thee, and then my state,\nLike to the lark at break of day arising\nFrom sullen earth, sings hymns at heaven's gate."},
+{id:25,title:"To My Dear and Loving Husband",author:"Anne Bradstreet",language:"English",theme:"Love, Devotion",text:"If ever two were one, then surely we.\nIf ever man were loved by wife, then thee;\nI prize thy love more than whole mines of gold\nOr all the riches that the East doth hold.\nMy love is such that Rivers cannot quench,\nThen while we live, in love let's so persevere\nThat when we live no more we may live ever."},
+/* === PERSIAN === */
+{id:101,title:"The Sun Never Says",author:"Hafiz of Shiraz",language:"Persian",theme:"Divine Love, Light, Generosity",text:"Even\nAfter all this time\nThe sun never says to the earth,\n\"You owe me.\"\nLook\nWhat happens\nWith a love like that,\nIt lights\nThe whole sky."},
+{id:102,title:"The Reed Flute's Song",author:"Jalaluddin Rumi",language:"Persian",theme:"Longing, Separation, Divine Union",text:"Listen to the reed how it tells a tale,\nComplaining of separations—\nSaying, \"Ever since I was cut from the reed-bed,\nMen and women have cried at my lament.\"\nI seek a heart torn by separation,\nSo it may understand the pain of longing."},
+{id:103,title:"Come, Come, Whoever You Are",author:"Jalaluddin Rumi",language:"Persian",theme:"Forgiveness, Hope, Acceptance",text:"Come, come, whoever you are.\nWanderer, worshipper, lover of leaving—\nIt doesn't matter.\nOurs is not a caravan of despair.\nCome, even if you have broken your vows\na thousand times.\nCome, yet again, come."},
+{id:104,title:"The Treasure",author:"Jalaluddin Rumi",language:"Persian",theme:"Selfhood, Divine Union",text:"I searched for God and found only myself.\nI searched for myself and found only God."},
+{id:105,title:"Dance of Love",author:"Jalaluddin Rumi",language:"Persian",theme:"Ecstasy, Devotion, Freedom",text:"Dance when you're broken open.\nDance when you've torn the bandage off.\nDance in the middle of the fighting.\nDance in your blood.\nDance when you're perfectly free."},
+{id:106,title:"Silence",author:"Jalaluddin Rumi",language:"Persian",theme:"Awareness, Enlightenment, God",text:"Silence is the language of God,\nall else is poor translation."},
+{id:107,title:"The Moving Finger",author:"Omar Khayyam",language:"Persian",theme:"Fate, Time, Acceptance",text:"The Moving Finger writes; and, having writ,\nMoves on: nor all thy Piety nor Wit\nShall lure it back to cancel half a Line,\nNor all thy Tears wash out a Word of it."},
+{id:108,title:"A Jug of Wine",author:"Omar Khayyam",language:"Persian",theme:"Life, Mortality, Joy",text:"A book of verses underneath the bough,\nA jug of wine, a loaf of bread—and thou\nBeside me singing in the wilderness—\nOh, wilderness were Paradise enow!"},
+{id:109,title:"The Lamp of the Heart",author:"Hafiz of Shiraz",language:"Persian",theme:"Faith, Enlightenment, Light",text:"I wish I could show you,\nwhen you are lonely or in darkness,\nthe astonishing light\nof your own being."},
+{id:110,title:"The Tavern of Ruin",author:"Hafiz of Shiraz",language:"Persian",theme:"Surrender, Ecstasy, Love",text:"I entered the tavern of ruin,\nAnd found there the taste of life.\nAll my wisdom turned to dust,\nWhen love poured wine into my cup."},
+{id:111,title:"The Sea of Light",author:"Jalaluddin Rumi",language:"Persian",theme:"Divine Union, Divine Love",text:"You are not a drop in the ocean,\nYou are the entire ocean in a drop.\nDo not seek love outside yourself,\nFor all light flows from within."},
+{id:112,title:"The Road of Love",author:"Hafiz of Shiraz",language:"Persian",theme:"Divine Love, Surrender",text:"Love is the funeral pyre\nwhere the heart must lay its body.\nIf you want to know the truth,\ndie before you die."},
+/* === URDU === */
+{id:201,title:"The Eagle (Shaheen)",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Freedom, Selfhood, Strength",text:"Thou art no falcon, thou art an eagle bold,\nThy abode is the rock, not the soft green wold.\nLive by thyself and learn to rely on none,\nFor the fountain of life is the work well done."},
+{id:202,title:"Complaint (Shikwa)",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Faith, Justice",text:"Why should I choose the path of patience and silence?\nWhy must I remain deprived of my reward?\nI am the one who raised the call of Your name\nin deserts, mountains, and seas.\nI spread Your light across the world,\nYet I stand in darkness—why?"},
+{id:203,title:"Answer to the Complaint (Jawab-e-Shikwa)",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Faith, Hope",text:"You complain of My silence, O passionate soul—\nBut who among you still loves as the first lovers loved?\nI am still the same Eternal God,\nbut you have lost the fire of sincerity.\nWhen hearts burn with faith again,\nthe world will once more be at your feet."},
+{id:204,title:"Message to the Youth",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Youth, Freedom, Faith",text:"Arise, young eagle! The sky is yours,\nthe stars await your conquest.\nDo not rest in the shade of comfort—\nfly to the heights where thunder sleeps.\nThe world belongs to those who dare,\nwhose hearts burn with vision and faith."},
+{id:205,title:"The Mosque of Cordoba",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Faith, Beauty, Eternity",text:"Your foundations are eternal, O Mosque of Cordoba,\nyour minarets echo still with the call of Truth.\nThe hand that built you may have turned to dust,\nbut the spirit that raised you still lives in man.\nThe heart that burns with love of God\ncan build a world beyond decay."},
+{id:206,title:"The Candle",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Sacrifice, Faith, Light",text:"The Candle spoke to the moth:\n\"I am weeping, but not for myself.\nI weep for those who wander in darkness,\nwho have lost the way of love.\nMy flame consumes me,\nyet in my burning lies their light."},
+{id:207,title:"Prayer",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Faith, Purity, Longing",text:"Lord, fill my heart with light and truth,\ncleanse me of fear and pride.\nGive me the courage to speak the right,\nthe strength to stand for the weak.\nLet me not bow before power or gold,\nbut only before You, my Creator."},
+{id:208,title:"The Pain of Love",author:"Mirza Ghalib",language:"Urdu",theme:"Love, Longing, Suffering",text:"The heart asks for help again,\nthough it knows the pain it invites.\nI remember the wounds of love,\nand still, I crave the knife.\nWhat can I do, O Ghalib?\nThis heart has no wisdom.\nIt falls in love knowing well—\nlove is a fire that consumes."},
+{id:209,title:"The Endless Search",author:"Mirza Ghalib",language:"Urdu",theme:"Desire, Eternity, Longing",text:"I searched for peace in books and prayers,\nin faces, temples, and songs.\nBut peace fled from every place\nwhere \"I\" still lingered.\nThe road ends, yet I walk on,\nfor longing has no end.\nThe journey to the Beloved\nis the Beloved Himself."},
+{id:210,title:"Hope",author:"Mirza Ghalib",language:"Urdu",theme:"Despair, Resilience, Faith",text:"The hope that once lived within my heart\nstill breathes, faint and trembling.\nLike a candle guttering in wind,\nit refuses to die.\nI laugh at fate's cruelty,\nyet secretly nurse its wound.\nHope is not faith,\nbut it is the echo of faith."},
+{id:211,title:"The Secret of Life",author:"Mirza Ghalib",language:"Urdu",theme:"Death, Acceptance, Faith",text:"Life and death are two pages of one book,\nyet we only read one side.\nWe fear the end, not knowing—\nthe next line is love itself.\nThe grave is not darkness, but dawn;\nnot loss, but the return home.\nDeath is God's way\nof finishing His poem."},
+{id:212,title:"The Crescent",author:"Allama Muhammad Iqbal",language:"Urdu",theme:"Hope, Faith, Transformation",text:"The night grows dark, yet I see the crescent rise,\nits slender arc proclaiming light to come.\nO heart, despair not at the fading stars—\nfor dawn is born from the womb of night.\nThose who keep faith amid the darkness\nare the heralds of the coming sun."},
+/* === PUNJABI === */
+{id:301,title:"Bulleya Ki Jaana Main Kaun",author:"Bulleh Shah",language:"Punjabi",theme:"Selfhood, Identity, Divine",text:"Bulleya! To me, I am not known.\nWho I am? I know not.\nI am neither a believer in mosque,\nnor do I follow the rituals of unbelief.\nI am not in pure deeds or impure thoughts,\nI am neither Moses nor Pharaoh.\nI am the secret known only to the Beloved."},
+{id:302,title:"Tere Ishq Nachaya",author:"Bulleh Shah",language:"Punjabi",theme:"Divine Love, Surrender, Ecstasy",text:"Your love has made me dance all over.\nI have become mad — O Beloved, I have lost myself!\nThe whole world calls me insane,\nbut I dance with joy in Your love.\nIn Your street, I have found peace,\nin losing myself, I have found You."},
+{id:303,title:"Ranjha Ranjha Kardi",author:"Bulleh Shah",language:"Punjabi",theme:"Divine Love, Divine Union, Devotion",text:"Calling \"Ranjha, Ranjha,\" I myself became Ranjha.\nCall me not Heer anymore—\nI am Ranjha now.\nThe river of love has carried me away,\nmy body and soul are dyed in His name.\nI found Him only when I looked within."},
+{id:304,title:"Masjid Dha De, Mandir Dha De",author:"Bulleh Shah",language:"Punjabi",theme:"Truth, Divine Union, Humanity",text:"Tear down the mosque, tear down the temple,\nbut never break the heart of a human being.\nFor that is where the Divine dwells.\nYou seek Him in stones and idols,\nbut He lives in the beating heart.\nBreak everything, O Bulleh,\nbut not the heart that loves."},
+{id:305,title:"Parh Parh Ilm Hazaar Kitaabaan",author:"Bulleh Shah",language:"Punjabi",theme:"Faith, Wisdom, Self-Knowledge",text:"You read and read thousands of books,\nbut never read your own heart.\nYou rush to enter temples and mosques,\nbut never enter your own soul.\nBulleh Shah says: \"Come, friend,\nlearn to know yourself—\nthe real study is in your heart.\""},
+{id:306,title:"Chal Bulleya Chal Othe Chaliye",author:"Bulleh Shah",language:"Punjabi",theme:"Freedom, Love, Divine Union",text:"Come, Bulleh, come—let us go where all are one.\nWhere no one calls another master or slave,\nwhere the lover and Beloved are one.\nThere is no caste, no creed, no division,\nno temple, no mosque.\nThe sound of truth echoes there—\nlet us go, my friend, to that land of love."},
+{id:307,title:"Aik Alif",author:"Bulleh Shah",language:"Punjabi",theme:"Divine Union, Wisdom",text:"Learn one word, O wise one—Alif!\nThe rest is all noise and confusion.\nWhen you know Alif, you know all;\nthe rest is but pages of ignorance.\nBulleh says: \"Learn the letter of Love,\nfor it opens every door.\""},
+{id:308,title:"Na Main Momin Na Main Kaafir",author:"Bulleh Shah",language:"Punjabi",theme:"Selfhood, Divine Union, Identity",text:"I am not a believer nor an infidel,\nnot of fire nor of water.\nI am not of earth nor air,\nI belong to none but Love.\nI am not Hindu nor Muslim,\nI am beyond the dualities of belief,\nI am the essence of what Is."},
+{id:309,title:"Mitti Daa Bawa",author:"Bulleh Shah",language:"Punjabi",theme:"Death, Humility, Transience",text:"The clay cries out: \"O man, what pride?\"\nYou came from me, you'll return to me.\nYou boast of palaces and wealth,\nbut soon you'll be covered by my dust.\nBulleh says: \"Bow to the earth, my friend,\nfor it will one day claim you.\""},
+{id:310,title:"Bulleh Nu Samjhavan Aiyan",author:"Bulleh Shah",language:"Punjabi",theme:"Divine Love, Faith",text:"They came to counsel Bulleh,\n\"Do not speak of love so loud.\nStay within the bounds of faith.\"\nBulleh laughed and sang:\n\"Love has no religion or rules.\nWhen the heart burns, all walls fall.\nI am neither saint nor sinner—just love itself.\""},
+];
+
+/* ============================================================
+   APP STATE
+============================================================ */
+const THEMES_LIST = ["Love","Death","Nature","Faith","Selfhood","Divine","Resilience","Loss","Power","Wisdom","Beauty","Longing","Hope","Freedom","Ecstasy","Transience"];
+let favorites = new Set();
+let activeLang = 'all';
+let activeTheme = null;
+let currentPage = 'browse';
+let currentPoem = null;
+let displayedPoems = [...POEMS];
+
+/* ============================================================
+   INIT
+============================================================ */
+function init() {
+  buildChips();
+  updateLangCounts();
+  updateStats();
+  document.getElementById('nc-browse').textContent = POEMS.length;
+  renderPoems(POEMS);
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = POEMS.length;
+  document.getElementById('statPoets').textContent = new Set(POEMS.map(p=>p.author)).size;
+  document.getElementById('statFavs').textContent = favorites.size;
+  document.getElementById('nc-favs').textContent = favorites.size;
+}
+
+function updateLangCounts() {
+  ['English','Urdu','Persian','Punjabi'].forEach(lang => {
+    const el = document.getElementById('lc-'+lang);
+    if(el) el.textContent = POEMS.filter(p=>p.language===lang).length;
+  });
+}
+
+function buildChips() {
+  const wrap = document.getElementById('themeChips');
+  wrap.innerHTML = THEMES_LIST.map(t =>
+    `<button class="chip" data-theme="${t}" onclick="toggleChip('${t}',this)">${t}</button>`
+  ).join('');
+}
+
+/* ============================================================
+   FILTERING & SEARCH
+============================================================ */
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  let result = POEMS;
+  if(activeLang !== 'all') result = result.filter(p => p.language === activeLang);
+  if(activeTheme) result = result.filter(p => p.theme.toLowerCase().includes(activeTheme.toLowerCase()));
+  if(q) result = result.filter(p =>
+    p.title.toLowerCase().includes(q) ||
+    p.author.toLowerCase().includes(q) ||
+    p.theme.toLowerCase().includes(q) ||
+    p.text.toLowerCase().includes(q)
+  );
+  return result;
+}
+
+function onSearch() { applyFilters(); }
+
+function applyFilters() {
+  const filtered = getFiltered();
+  displayedPoems = filtered;
+  renderPoems(filtered);
+  const q = document.getElementById('searchInput').value.trim();
+  const parts = [];
+  if(q) parts.push(`"${q}"`);
+  if(activeLang !== 'all') parts.push(activeLang);
+  if(activeTheme) parts.push(activeTheme);
+  document.getElementById('browseTitle').textContent = parts.length ? 'Results: ' + parts.join(' · ') : 'All Poems';
+  document.getElementById('browseSub').textContent = filtered.length + ' poems';
+}
+
+function filterLang(lang) {
+  activeLang = lang;
+  document.querySelectorAll('[id^=lang-]').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('lang-' + lang);
+  if(target) target.classList.add('active');
+  setPage('browse');
+  applyFilters();
+}
+
+function toggleChip(theme, el) {
+  if(activeTheme === theme) {
+    activeTheme = null;
+    el.classList.remove('active');
+  } else {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    activeTheme = theme;
+    el.classList.add('active');
+  }
+  applyFilters();
+}
+
+function filterTheme(theme) {
+  activeTheme = theme;
+  document.querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.theme === theme);
+  });
+  setPage('browse');
+  applyFilters();
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function langClass(lang) {
+  if(lang === 'English') return 'lang-en';
+  if(lang === 'Urdu') return 'lang-ur';
+  if(lang === 'Persian') return 'lang-fa';
+  if(lang === 'Punjabi') return 'lang-pa';
+  return '';
+}
+
+function renderPoems(poems) {
+  const grid = document.getElementById('poemsGrid');
+  document.getElementById('nc-browse').textContent = poems.length;
+  if(!poems.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><i class="ti ti-mood-sad"></i><p>No poems found. Try a different filter or search.</p></div>';
+    return;
+  }
+  grid.innerHTML = poems.map(p => `
+    <div class="poem-card" onclick="openModal(${p.id})">
+      <button class="fav-btn ${favorites.has(p.id)?'active':''}" onclick="event.stopPropagation();toggleFav(${p.id},this)" aria-label="Toggle favorite">
+        <i class="ti ${favorites.has(p.id)?'ti-heart-filled':'ti-heart'}"></i>
+      </button>
+      <div class="poem-card-lang ${langClass(p.language)}">
+        <span>${p.language}</span>
+      </div>
+      <div class="poem-card-title">${p.title}</div>
+      <div class="poem-card-author">${p.author}</div>
+      <div class="poem-card-excerpt">${p.text.replace(/\n/g,' ')}</div>
+      <div class="poem-card-footer">
+        <div class="theme-pills">
+          ${p.theme.split(',').slice(0,2).map(t=>`<span class="theme-pill">${t.trim()}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   FAVORITES
+============================================================ */
+function toggleFav(id, btn) {
+  if(favorites.has(id)) { favorites.delete(id); btn.classList.remove('active'); btn.innerHTML='<i class="ti ti-heart"></i>'; }
+  else { favorites.add(id); btn.classList.add('active'); btn.innerHTML='<i class="ti ti-heart-filled"></i>'; }
+  updateStats();
+  if(currentPage === 'favorites') renderFavs();
+}
+
+function toggleFavModal() {
+  if(!currentPoem) return;
+  const id = currentPoem.id;
+  if(favorites.has(id)) { favorites.delete(id); }
+  else { favorites.add(id); }
+  const isFav = favorites.has(id);
+  document.getElementById('mFavIcon').className = 'ti ' + (isFav ? 'ti-heart-filled' : 'ti-heart');
+  document.getElementById('mFavLabel').textContent = isFav ? 'Saved' : 'Save';
+  updateStats();
+  renderPoems(displayedPoems);
+  if(currentPage==='favorites') renderFavs();
+}
+
+function renderFavs() {
+  const favs = POEMS.filter(p => favorites.has(p.id));
+  document.getElementById('favSub').textContent = favs.length ? favs.length + ' saved poems' : 'No saved poems yet';
+  const grid = document.getElementById('favsGrid');
+  if(!favs.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><i class="ti ti-heart"></i><p>Save poems from the Browse page by clicking the heart icon.</p></div>';
+    return;
+  }
+  grid.innerHTML = favs.map(p => `
+    <div class="poem-card" onclick="openModal(${p.id})">
+      <button class="fav-btn active" onclick="event.stopPropagation();toggleFav(${p.id},this)" aria-label="Remove from favorites">
+        <i class="ti ti-heart-filled"></i>
+      </button>
+      <div class="poem-card-lang ${langClass(p.language)}">${p.language}</div>
+      <div class="poem-card-title">${p.title}</div>
+      <div class="poem-card-author">${p.author}</div>
+      <div class="poem-card-excerpt">${p.text.replace(/\n/g,' ')}</div>
+      <div class="theme-pills">${p.theme.split(',').slice(0,2).map(t=>`<span class="theme-pill">${t.trim()}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+function randomPoem() {
+  const p = POEMS[Math.floor(Math.random() * POEMS.length)];
+  openModal(p.id);
+}
+
+function openModal(id) {
+  const p = POEMS.find(x => x.id === id);
+  if(!p) return;
+  currentPoem = p;
+  document.getElementById('mLang').innerHTML = `<span class="${langClass(p.language)}">${p.language}</span>`;
+  document.getElementById('mTitle').textContent = p.title;
+  document.getElementById('mAuthor').textContent = 'by ' + p.author;
+  document.getElementById('mPoem').textContent = p.text;
+  document.getElementById('mThemes').innerHTML = p.theme.split(',').map(t => `<span class="theme-pill">${t.trim()}</span>`).join('');
+  const isFav = favorites.has(id);
+  document.getElementById('mFavIcon').className = 'ti ' + (isFav ? 'ti-heart-filled' : 'ti-heart');
+  document.getElementById('mFavLabel').textContent = isFav ? 'Saved' : 'Save';
+  document.getElementById('ttsBtn').style.display = '';
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() {
+  stopSpeech();
+  document.getElementById('overlay').classList.remove('open');
+}
+
+/* ============================================================
+   TEXT TO SPEECH
+============================================================ */
+function speakPoem() {
+  if(!('speechSynthesis' in window)) return alert('Text-to-speech not supported.');
+  stopSpeech();
+  const u = new SpeechSynthesisUtterance(currentPoem.title + ', by ' + currentPoem.author + '. ' + currentPoem.text);
+  u.rate = 0.82; u.pitch = 1;
+  u.onend = () => { document.getElementById('ttsBtn').style.display = ''; document.getElementById('stopBtn').style.display = 'none'; };
+  speechSynthesis.speak(u);
+  document.getElementById('ttsBtn').style.display = 'none';
+  document.getElementById('stopBtn').style.display = '';
+}
+
+function stopSpeech() {
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  document.getElementById('ttsBtn').style.display = '';
+  document.getElementById('stopBtn').style.display = 'none';
+}
+
+/* ============================================================
+   PAGE ROUTING
+============================================================ */
+function setPage(page) {
+  currentPage = page;
+  ['browse','ai','favorites'].forEach(p => {
+    document.getElementById('page-' + p).style.display = p === page ? 'block' : 'none';
+    document.getElementById('nb-' + p)?.classList.toggle('active', p === page);
+  });
+  if(page === 'favorites') renderFavs();
+}
+
+/* ============================================================
+   AI FEATURES — Claude API
+============================================================ */
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  if(data.error) throw new Error(data.error.message);
+  return data.content.map(b => b.text || '').join('');
+}
+
+function setAiLoading(btnId, resultId, loading, originalLabel) {
+  const btn = document.getElementById(btnId);
+  const result = document.getElementById(resultId);
+  if(loading) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span> Thinking...`;
+    result.classList.remove('show');
+    result.textContent = '';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = originalLabel;
+  }
+}
+
+async function generatePoem() {
+  const prompt = document.getElementById('genPrompt').value.trim();
+  if(!prompt) return;
+  setAiLoading('genBtn', 'genResult', true);
+  try {
+    const text = await callClaude(`You are a poet of the highest caliber. Write an original, beautiful poem based on this request:\n\n"${prompt}"\n\nFormat: Write the title on the first line, then a blank line, then the poem. Make it emotionally resonant, literary, and authentic. Do not add any commentary.`);
+    document.getElementById('genResult').textContent = text;
+    document.getElementById('genResult').classList.add('show');
+  } catch(e) {
+    document.getElementById('genResult').textContent = 'Could not generate. API connection required.';
+    document.getElementById('genResult').classList.add('show');
+  }
+  setAiLoading('genBtn', 'genResult', false, '<i class="ti ti-arrow-right"></i> Generate');
+}
+
+async function analyzeTone() {
+  const poem = document.getElementById('analyzeInput').value.trim();
+  if(!poem) return;
+  setAiLoading('analyzeBtn', 'analyzeResult', true);
+  try {
+    const text = await callClaude(`Analyze this poem's emotional tone, themes, literary devices, and overall mood. Be insightful but concise. Use clear sections:\n\n${poem}`);
+    document.getElementById('analyzeResult').textContent = text;
+    document.getElementById('analyzeResult').classList.add('show');
+  } catch(e) {
+    document.getElementById('analyzeResult').textContent = 'Could not analyze. API connection required.';
+    document.getElementById('analyzeResult').classList.add('show');
+  }
+  setAiLoading('analyzeBtn', 'analyzeResult', false, '<i class="ti ti-microscope"></i> Analyze');
+}
+
+async function moodRecommend() {
+  const mood = document.getElementById('moodInput').value.trim();
+  if(!mood) return;
+  setAiLoading('moodBtn', 'moodResult', true);
+  const titles = POEMS.map(p => `"${p.title}" by ${p.author} (${p.language}, themes: ${p.theme})`).join('\n');
+  try {
+    const text = await callClaude(`A poetry reader says: "${mood}"\n\nFrom this collection:\n${titles}\n\nRecommend 2–3 poems that would resonate with their mood. For each, explain warmly and personally why it fits. Be like a thoughtful friend who loves poetry.`);
+    document.getElementById('moodResult').textContent = text;
+    document.getElementById('moodResult').classList.add('show');
+  } catch(e) {
+    document.getElementById('moodResult').textContent = 'Could not get recommendations. API connection required.';
+    document.getElementById('moodResult').classList.add('show');
+  }
+  setAiLoading('moodBtn', 'moodResult', false, '<i class="ti ti-heart-search"></i> Recommend');
+}
+
+init();
+</script>
+</body>
+</html>

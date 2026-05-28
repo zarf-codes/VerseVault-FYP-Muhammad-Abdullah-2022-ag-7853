@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "VerseVaultApp",
+    "slug": "VerseVaultApp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#07070b"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#07070b"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.abdullah_007.VerseVaultApp"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "aae0dde4-a4f8-4c53-8fff-e840d0afb293"
+      }
+    }
+  }
+}
